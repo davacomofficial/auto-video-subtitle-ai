@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto Subtitle AI</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: "Inter", Arial, sans-serif;
+            background:
+                radial-gradient(circle at top left, #6d5dfc33, transparent 30%),
+                radial-gradient(circle at bottom right, #00d4ff33, transparent 30%),
+                #0f172a;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 750px;
+
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+
+            border-radius: 28px;
+            padding: 40px;
+
+            box-shadow:
+                0 10px 40px rgba(0, 0, 0, 0.4),
+                inset 0 1px 1px rgba(255, 255, 255, 0.08);
+
+            position: relative;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 14px;
+            margin-bottom: 20px;
+            color: #cbd5e1;
+        }
+
+        h1 {
+            font-size: 48px;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 15px;
+
+            background: linear-gradient(to right, #ffffff, #9ae6ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            font-size: 17px;
+            line-height: 1.7;
+            margin-bottom: 35px;
+        }
+
+        .upload-box {
+            border: 2px dashed rgba(255, 255, 255, 0.15);
+            border-radius: 24px;
+            padding: 40px 25px;
+            transition: 0.3s ease;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .upload-box:hover {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.06);
+            transform: translateY(-2px);
+        }
+
+        .upload-icon {
+            font-size: 50px;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 18px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .upload-desc {
+            color: #94a3b8;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .custom-file-upload {
+            display: inline-block;
+            padding: 14px 24px;
+            border-radius: 14px;
+
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+
+            cursor: pointer;
+            transition: 0.3s ease;
+            font-weight: 600;
+        }
+
+        .custom-file-upload:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .file-name {
+            margin-top: 18px;
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        .submit-btn {
+            margin-top: 28px;
+            width: 100%;
+            padding: 18px;
+
+            border: none;
+            border-radius: 18px;
+
+            background: linear-gradient(135deg, #38bdf8, #6366f1);
+
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+
+            cursor: pointer;
+            transition: 0.3s ease;
+
+            box-shadow:
+                0 10px 25px rgba(56, 189, 248, 0.3);
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-3px) scale(1.01);
+            box-shadow:
+                0 15px 35px rgba(56, 189, 248, 0.45);
+        }
+
+        .result {
+            margin-top: 45px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .result h2 {
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+
+        video {
+            width: 100%;
+            border-radius: 22px;
+            overflow: hidden;
+
+            box-shadow:
+                0 10px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .download-btn {
+            margin-top: 20px;
+            display: inline-block;
+
+            padding: 14px 24px;
+            border-radius: 16px;
+
+            text-decoration: none;
+            color: white;
+            font-weight: 700;
+
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+
+            transition: 0.3s ease;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .glow {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: #38bdf8;
+            opacity: 0.15;
+            filter: blur(120px);
+            border-radius: 50%;
+            top: -100px;
+            right: -100px;
+            z-index: -1;
+        }
+
+        /* ========================= */
+        /* LOADING OVERLAY CSS */
+        /* ========================= */
+
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+
+            background: rgba(15, 23, 42, 0.82);
+
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            z-index: 9999;
+
+            opacity: 0;
+            visibility: hidden;
+
+            transition: 0.3s ease;
+        }
+
+        .loading-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .loader-card {
+            width: 100%;
+            max-width: 420px;
+
+            padding: 40px;
+
+            border-radius: 28px;
+
+            background: rgba(255, 255, 255, 0.08);
+
+            border: 1px solid rgba(255, 255, 255, 0.1);
+
+            text-align: center;
+
+            box-shadow:
+                0 10px 50px rgba(0, 0, 0, 0.4);
+        }
+
+        .loader-card h2 {
+            margin-top: 25px;
+            margin-bottom: 10px;
+
+            font-size: 28px;
+        }
+
+        .loader-card p {
+            color: #94a3b8;
+            line-height: 1.6;
+            font-size: 15px;
+        }
+
+        /* spinner */
+
+        .loader-ring {
+            width: 90px;
+            height: 90px;
+
+            margin: auto;
+
+            border-radius: 50%;
+
+            border: 6px solid rgba(255, 255, 255, 0.08);
+            border-top-color: #38bdf8;
+
+            animation: spin 1s linear infinite;
+
+            box-shadow:
+                0 0 30px rgba(56, 189, 248, 0.4);
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* progress bar */
+
+        .loading-bar {
+            width: 100%;
+            height: 10px;
+
+            margin-top: 28px;
+
+            border-radius: 999px;
+
+            overflow: hidden;
+
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .loading-progress {
+            height: 100%;
+            width: 40%;
+
+            border-radius: 999px;
+
+            background: linear-gradient(90deg,
+                    #38bdf8,
+                    #6366f1);
+
+            animation: loadingMove 1.2s infinite ease-in-out;
+        }
+
+        @keyframes loadingMove {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(300%);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media(max-width: 768px) {
+            h1 {
+                font-size: 34px;
+            }
+
+            .container {
+                padding: 28px;
+            }
+
+            .upload-box {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <div class="glow"></div>
+
+        <div class="badge">
+            AI Powered Subtitle Generator
+        </div>
+
+        <h1>Auto Subtitle</h1>
+
+        <p class="subtitle">
+            Upload video kamu, biarkan AI generate subtitle otomatis
+            dengan cepat dan modern.
+        </p>
+
+        <form method="POST" enctype="multipart/form-data">
+
+            <div class="upload-box">
+
+                <div class="upload-icon">🎬</div>
+
+                <div class="upload-text">
+                    Drag & Drop Video
+                </div>
+
+                <div class="upload-desc">
+                    MP4, MOV, AVI up to 500MB
+                </div>
+
+                <label for="video-upload" class="custom-file-upload">
+                    Choose Video
+                </label>
+
+                <input type="file" id="video-upload" name="video" accept="video/*" required>
+
+                <div class="file-name" id="file-name">
+                    No file selected
+                </div>
+
+            </div>
+
+            <button type="submit" class="submit-btn">
+                Upload & Generate Subtitle
+            </button>
+
+        </form>
+
+        {% if video_url %}
+        <div class="result">
+
+            <h2>✨ Subtitle Generated</h2>
+
+            <video controls>
+                <source src="{{ video_url }}" type="video/mp4">
+            </video>
+
+            <a href="{{ video_url }}" download class="download-btn">
+                Download Video
+            </a>
+
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- ========================= -->
+    <!-- LOADING OVERLAY -->
+    <!-- ========================= -->
+
+    <div class="loading-overlay" id="loadingOverlay">
+
+        <div class="loader-card">
+
+            <div class="loader-ring"></div>
+
+            <h2>AI Processing Video...</h2>
+
+            <p>
+                Extracting audio • Transcribing • Rendering subtitle
+            </p>
+
+            <div class="loading-bar">
+                <div class="loading-progress"></div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        const uploadInput = document.getElementById("video-upload");
+        const fileName = document.getElementById("file-name");
+
+        uploadInput.addEventListener("change", function () {
+            if (this.files.length > 0) {
+                fileName.textContent = this.files[0].name;
+            } else {
+                fileName.textContent = "No file selected";
+            }
+        });
+    </script>
+    
+    <script>
+
+        const form = document.querySelector("form");
+        const overlay = document.getElementById("loadingOverlay");
+
+        form.addEventListener("submit", () => {
+            overlay.classList.add("active");
+        });
+
+    </script>
+
+</body>
+
+</html>
